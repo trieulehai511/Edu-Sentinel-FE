@@ -1,0 +1,189 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { API_BASE_URL } from '../config';
+import { message, Layout, Menu, Card, Row, Col, Button, Tag, Avatar, Space } from 'antd';
+import {
+  LogoutOutlined,
+  BookOutlined,
+  UserOutlined,
+  DashboardOutlined,
+  PlusCircleOutlined,
+  HistoryOutlined
+} from '@ant-design/icons';
+
+const { Header, Sider, Content } = Layout;
+
+function HomePage({ token, onLogout }) {
+  const navigate = useNavigate();
+  const [homeworks, setHomeworks] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchHomeworks = async () => {
+      if (!token) return;
+      setLoading(true);
+      try {
+        const res = await axios.get(`${API_BASE_URL}/homework`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setHomeworks(res.data.result || []);
+      } catch (err) {
+        console.error("HomePage Error Detail:", err.response?.data || err.message);
+        message.error(`Không tải được danh sách: ${err.response?.data?.message || err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchHomeworks();
+  }, [token]);
+
+  // const handleSeedData = async () => {
+  //   try {
+  //     const config = {
+  //       headers: { Authorization: `Bearer ${token}` }
+  //     };
+  //     const subjectRes = await axios.post(`${API_BASE_URL}/subject`, {
+  //       name: "Toán Học",
+  //       code: "MATH_" + Date.now(),
+  //       description: "Môn toán cơ bản"
+  //     }, config);
+
+  //     const subjectId = subjectRes.data.result.id;
+
+  //     await axios.post(`${API_BASE_URL}/homework`, {
+  //       title: "Kiểm tra 1 tiết Đại Số",
+  //       subjectId: subjectId,
+  //       content: [
+  //         { id: 1, question: "1 + 1 = ?", options: ["A. 1", "B. 2", "C. 3", "D. 4"], correctAnswer: "B", score: 5 },
+  //         { id: 2, question: "Thủ đô Việt Nam?", options: ["A. Hà Nội", "B. HCM", "C. Đà Nẵng"], correctAnswer: "A", score: 5 }
+  //       ]
+  //     }, config);
+
+  //     message.success("Đã nạp dữ liệu mẫu thành công!");
+  //     // Refresh data
+  //     const res = await axios.get(`${API_BASE_URL}/homework`, config);
+  //     setHomeworks(res.data.result || []);
+  //   } catch (e) {
+  //     console.error(e);
+  //     message.error("Lỗi nạp dữ liệu mẫu!");
+  //   }
+  // };
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sider theme="light" width={240} className="shadow-md">
+        <div style={{ padding: '24px', textAlign: 'center' }}>
+          <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🛡️</div>
+          <h2 style={{ fontSize: '1.2rem', margin: 0 }}>Edu Sentinel</h2>
+        </div>
+        <Menu
+          mode="inline"
+          defaultSelectedKeys={['1']}
+          style={{ borderRight: 0, marginTop: '16px' }}
+          onClick={({ key }) => {
+            if (key === '2') navigate('/history');
+          }}
+          items={[
+            { key: '1', icon: <DashboardOutlined />, label: 'Bảng điều khiển' },
+            { key: '2', icon: <HistoryOutlined />, label: 'Lịch sử thi' },
+            { key: '3', icon: <UserOutlined />, label: 'Hồ sơ cá nhân' },
+          ]}
+        />
+      </Sider>
+
+      <Layout>
+        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} className="shadow-sm">
+          <h3 style={{ margin: 0 }}>Chào mừng trở lại! 👋</h3>
+          <Space size="middle">
+            <Avatar style={{ backgroundColor: '#4f46e5' }} icon={<UserOutlined />} />
+            <Button
+              type="text"
+              danger
+              icon={<LogoutOutlined />}
+              onClick={onLogout}
+            >
+              Đăng xuất
+            </Button>
+          </Space>
+        </Header>
+
+        <Content style={{ padding: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '2rem' }}>🎓 Danh sách kỳ thi</h1>
+              <p style={{ color: 'var(--text-muted)' }}>Bạn có {homeworks.length} bài tập đang chờ thực hiện</p>
+            </div>
+            <button 
+              onClick={() => navigate('/create-homework')} 
+              style={{ marginBottom: 20, background: '#52c41a', color: 'white', border: 'none', padding: '10px 15px', borderRadius: 5, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+          >
+              <PlusCircleOutlined /> Soạn đề thi mới
+          </button>
+          </div>
+
+          <Row gutter={[24, 24]}>
+            {loading ? (
+              Array(6).fill(0).map((_, i) => (
+                <Col xs={24} sm={12} lg={8} key={i}>
+                  <Card loading={true} style={{ borderRadius: '12px' }} />
+                </Col>
+              ))
+            ) : homeworks.length === 0 ? (
+              <Col span={24}>
+                <Card style={{ textAlign: 'center', padding: '40px', borderRadius: '12px' }}>
+                  <BookOutlined style={{ fontSize: '3rem', color: '#cbd5e1', marginBottom: '16px' }} />
+                  <p style={{ fontSize: '1.1rem', color: '#64748b' }}>Chưa có bài tập nào. Hãy nạp dữ liệu mẫu!</p>
+                </Card>
+              </Col>
+            ) : (
+              homeworks.map(item => (
+                <Col xs={24} sm={12} lg={8} key={item.id}>
+                  <Card
+                    hoverable
+                    className="card-premium"
+                    cover={
+                      <div style={{
+                        height: '140px',
+                        background: 'linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '3rem'
+                      }}>
+                        📚
+                      </div>
+                    }
+                    actions={[
+                      <Button
+                        type="primary"
+                        style={{ width: '85%', borderRadius: '6px' }}
+                        onClick={() => navigate(`/exam/${item.id}`)}
+                      >
+                        Bắt đầu làm bài
+                      </Button>
+                    ]}
+                  >
+                    <Card.Meta
+                      title={item.title}
+                      description={
+                        <Space direction="vertical" style={{ width: '100%', marginTop: '8px' }}>
+                          <Tag color="blue">{item.subjectName || 'Chung'}</Tag>
+                          <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                            Thời gian: 45 phút | 10 câu hỏi
+                          </div>
+                        </Space>
+                      }
+                    />
+                  </Card>
+                </Col>
+              ))
+            )}
+          </Row>
+        </Content>
+      </Layout>
+    </Layout>
+  );
+}
+
+export default HomePage;
