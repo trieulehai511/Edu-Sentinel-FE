@@ -8,6 +8,7 @@ import HistoryPage from './pages/HistoryPage';
 import { RegisterPage } from './pages/RegisterPage';
 import SubmissionDetailPage from './pages/SubmissionDetailPage';
 import CreateHomeworkPage from './pages/CreateHomeworkPage';
+import TeacherResultPage from './pages/TeacherResultPage';
 function App() {
   // Kiểm tra xem trong túi (localStorage) đã có token chưa
   const [token, setToken] = useState(localStorage.getItem("token"));
@@ -48,6 +49,7 @@ function App() {
         <Route path="/history" element={token ? <HistoryPage token={token} onLogout={handleLogout} /> : <Navigate to="/login" />} />
         <Route path="/history/:id" element={token ? <SubmissionDetailPage token={token} onLogout={handleLogout} /> : <Navigate to="/login" />} />
         <Route path="/create-homework" element={token ? <CreateHomeworkPage token={token} /> : <Navigate to="/login" />} />
+        <Route path="/homework-results/:id" element={token ? <TeacherResultPage token={token} /> : <Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>
   );

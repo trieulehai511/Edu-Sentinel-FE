@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Input, Button, message, Typography, Divider } from 'antd';
+import { Form, Input, Button, message, Typography, Divider, Radio } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, IdcardOutlined, GoogleOutlined, GithubOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -25,7 +25,7 @@ export const RegisterPage = () => {
         repeatPassword: values.repeatPassword,
         fullName: values.fullName,
         email: values.email,
-        role: "STUDENT"
+        role: values.role
       });
 
       if (response.data.code === 1000) {
@@ -100,6 +100,31 @@ export const RegisterPage = () => {
                   placeholder="example@gmail.com"
                   style={{ borderRadius: '8px' }}
                 />
+              </Form.Item>
+
+              <Form.Item
+                name="role"
+                initialValue="STUDENT"
+                style={{ marginBottom: '24px' }}
+              >
+                <div style={{ display: 'flex', gap: '16px' }}>
+                  <div
+                    onClick={() => {
+                      // Logic handled by Form.Item updates or state, 
+                      // simpler to use Radio.Group or Segmented. 
+                      // Let's use Antd Radio.Group for clear choice.
+                    }}
+                  />
+                  {/* Actually, let's just use Radio.Group inside Form.Item */}
+                  <Radio.Group buttonStyle="solid" size="large" style={{ width: '100%' }}>
+                    <Radio.Button value="STUDENT" style={{ width: '50%', textAlign: 'center' }}>
+                      👨‍🎓 Học sinh
+                    </Radio.Button>
+                    <Radio.Button value="SUPERVISE" style={{ width: '50%', textAlign: 'center' }}>
+                      👪 Phụ huynh
+                    </Radio.Button>
+                  </Radio.Group>
+                </div>
               </Form.Item>
 
               <Form.Item
