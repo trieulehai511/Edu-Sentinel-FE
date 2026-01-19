@@ -29,7 +29,9 @@ function HistoryPage({ token, onLogout }) {
                 const res = await axios.get(`${API_BASE_URL}/submissions/my-history`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                setHistory(res.data.result || []);
+                const data = res.data.result;
+                const list = Array.isArray(data) ? data : (data?.content || []);
+                setHistory(list);
             } catch (err) {
                 message.error(`Lỗi tải lịch sử: ${err.response?.data?.message || err.message}`);
             } finally {
@@ -149,7 +151,7 @@ function HistoryPage({ token, onLogout }) {
                     <Card className="shadow-lg radius-lg" borderless style={{ borderRadius: '12px' }}>
                         <Table
                             loading={loading}
-                            dataSource={history}
+                            dataSource={Array.isArray(history) ? history : []}
                             columns={columns}
                             rowKey="id"
                             pagination={{ pageSize: 8 }}

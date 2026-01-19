@@ -99,9 +99,53 @@ export default function GuardianDashboard({ token, onLogout }) {
             const res = await axios.get(`${API_BASE_URL}/guardian/submission/${submissionId}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setViewDetail(res.data.result);
+
+            let submissionData = res.data.result;
+            const submissionDetails = submissionData.details || submissionData.submissionDetails || [];
+
+            // Similar merge logic as in SubmissionDetailPage
+            const needsHomeworkUpdate = submissionData.homeworkId && (
+                submissionDetails.length === 0 ||
+                (submissionDetails[0] && !submissionDetails[0].questionText && !submissionDetails[0].question)
+            );
+
+            if (needsHomeworkUpdate) {
+                try {
+                    // For Guardian Dashboard, we always use the guardian endpoint
+                    const homeworkRes = await axios.get(`${API_BASE_URL}/guardian/homework/${submissionData.homeworkId}`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+
+                    let homeworkQuestions = homeworkRes.data.result.content || homeworkRes.data.result.questions || [];
+
+                    if (typeof homeworkQuestions === 'string') {
+                        try {
+                            homeworkQuestions = JSON.parse(homeworkQuestions);
+                        } catch (e) {
+                            console.error("Failed to parse homework content:", e);
+                            homeworkQuestions = [];
+                        }
+                    }
+
+                    const enrichedDetails = submissionDetails.map(sd => {
+                        const questionInfo = homeworkQuestions.find(q => {
+                            const qId = q.id !== undefined ? q.id : q.questionId;
+                            const sdId = sd.questionId !== undefined ? sd.questionId : sd.id;
+                            return qId != null && sdId != null && qId.toString() === sdId.toString();
+                        }) || {};
+                        return { ...questionInfo, ...sd };
+                    });
+
+                    submissionData.details = enrichedDetails;
+                } catch (hErr) {
+                    console.error("Error fetching homework for merge in dashboard:", hErr);
+                }
+            }
+
+            setViewDetail(submissionData);
             setIsDetailModalOpen(true);
-        } catch {
+        } catch (err) {
+            console.error("Dashboard View Error:", err);
             message.error("Không thể tải chi tiết bài thi.");
         }
     };
@@ -220,7 +264,7 @@ export default function GuardianDashboard({ token, onLogout }) {
                             <Row gutter={[24, 24]}>
                                 {loading ? (
                                     <Col span={24}><Card loading /></Col>
-                                ) : children.length === 0 ? (
+                                ) : !Array.isArray(children) || children.length === 0 ? (
                                     <Col span={24}>
                                         <Card style={{ textAlign: 'center', padding: '60px', borderRadius: '16px' }}>
                                             <SafetyCertificateOutlined style={{ fontSize: '4rem', color: '#cbd5e1', marginBottom: '16px' }} />
@@ -239,11 +283,11 @@ export default function GuardianDashboard({ token, onLogout }) {
                                                 ]}
                                             >
                                                 <Card.Meta
-                                                    avatar={<Avatar size={64} style={{ backgroundColor: '#fde047', color: '#000', fontSize: '24px' }}>{child.username?.charAt(0).toUpperCase()}</Avatar>}
-                                                    title={<span style={{ fontSize: '18px' }}>{child.fullName}</span>}
+                                                    avatar={<Avatar size={64} style={{ backgroundColor: '#fde047', color: '#000', fontSize: '24px' }}>{child.username ? child.username.charAt(0).toUpperCase() : '?'}</Avatar>}
+                                                    title={<span style={{ fontSize: '18px' }}>{child.fullName || child.username || 'Học sinh'}</span>}
                                                     description={
                                                         <Space direction="vertical" size={0}>
-                                                            <Text type="secondary">@{child.username}</Text>
+                                                            <Text type="secondary">@{child.username || 'unknown'}</Text>
                                                             <Tag color="blue">Học sinh</Tag>
                                                         </Space>
                                                     }

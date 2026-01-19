@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Tag, Typography } from 'antd';
+import { Card, Tag, Typography, Space } from 'antd';
 import {
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -12,7 +12,23 @@ export default function ExamResultDetail({ detail }) {
     if (!detail) return null;
 
     // Support various aliases for the question list
-    const questionList = detail.details || detail.submissionDetails || detail.questions || detail.results || [];
+    let questionList = detail.details || detail.submissionDetails || detail.questions || detail.results || [];
+    if (!Array.isArray(questionList)) questionList = [];
+
+    // Summary info
+    const totalQuestions = questionList.length;
+    const correctCount = questionList.filter(q => {
+        const selectedOption = q.selectedOption || q.userAnswer || q.studentAnswer || q.picked;
+        const serverCorrectAns = q.correctAnswer || q.correct_answer || q.correctOption || q.key;
+        const serverIsCorrect = q.isCorrect ?? q.is_correct ?? q.correct ?? q.passed;
+
+        if (serverIsCorrect !== undefined) return serverIsCorrect;
+
+        const sOpt = typeof selectedOption === 'string' ? selectedOption.trim() : selectedOption;
+        const cAns = typeof serverCorrectAns === 'string' ? serverCorrectAns.trim() : serverCorrectAns;
+
+        return sOpt && cAns && sOpt === cAns;
+    }).length;
 
     return (
         <div>
@@ -22,10 +38,17 @@ export default function ExamResultDetail({ detail }) {
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'white' }}>
                     <div>
-                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                            Kỳ thi đã hoàn thành
-                        </Text>
-                        <Title level={1} style={{ color: 'white', margin: '8px 0 0 0', fontSize: '2rem' }}>{detail.homeworkTitle || detail.title}</Title>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                            <Tag color="rgba(255,255,255,0.2)" style={{ color: 'white', border: 'none' }}>
+                                {detail.student?.fullName || 'Học sinh'}
+                            </Tag>
+                            {detail.submittedAt && (
+                                <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem' }}>
+                                    • {new Date(detail.submittedAt).toLocaleString('vi-VN')}
+                                </Text>
+                            )}
+                        </div>
+                        <Title level={1} style={{ color: 'white', margin: '0', fontSize: '2rem' }}>{detail.homeworkTitle || detail.title || 'Chi tiết bài thi'}</Title>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                         <div style={{
@@ -44,16 +67,23 @@ export default function ExamResultDetail({ detail }) {
                 </div>
             </Card>
 
-            <div style={{ marginBottom: '24px' }}>
-                <Title level={4}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                <Title level={4} style={{ margin: 0 }}>
                     <QuestionCircleOutlined style={{ marginRight: '8px', color: 'var(--primary)' }} />
                     Xem lại bài thi
                 </Title>
+                <Space size="large">
+                    <Text type="secondary">Tổng: <b>{totalQuestions}</b> câu</Text>
+                    <Text type="success">Đúng: <b>{correctCount}</b></Text>
+                    <Text type="danger">Sai: <b>{totalQuestions - correctCount}</b></Text>
+                </Space>
             </div>
 
             {questionList.length === 0 && (
                 <Card style={{ textAlign: 'center', padding: '40px', borderRadius: '12px' }}>
                     <Text type="secondary">Không có dữ liệu chi tiết câu hỏi cho bài thi này.</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '0.85rem' }}>Dữ liệu có thể đang được tải hoặc chưa được đồng bộ.</Text>
                 </Card>
             )}
 
@@ -70,7 +100,11 @@ export default function ExamResultDetail({ detail }) {
                 // fallback logic: compare selected vs correct if server field is missing
                 const isCorrect = serverIsCorrect !== undefined
                     ? serverIsCorrect
-                    : (selectedOption && serverCorrectAns && selectedOption.trim() === serverCorrectAns.trim());
+                    : (() => {
+                        const sOpt = typeof selectedOption === 'string' ? selectedOption.trim().toLowerCase() : selectedOption;
+                        const cAns = typeof serverCorrectAns === 'string' ? serverCorrectAns.trim().toLowerCase() : serverCorrectAns;
+                        return !!(sOpt && cAns && sOpt === cAns);
+                    })();
 
                 const statusColor = isCorrect ? 'var(--secondary)' : 'var(--danger)';
 
@@ -105,10 +139,11 @@ export default function ExamResultDetail({ detail }) {
                                 </div>
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    {options.map(opt => {
+                                    {options.map((opt) => {
+                                        if (typeof opt !== 'string') return null;
                                         const optionChar = opt.split('.')[0]?.trim();
-                                        const isSelected = selectedOption?.trim() === optionChar;
-                                        const isCorrectAns = serverCorrectAns?.trim() === optionChar;
+                                        const isSelected = typeof selectedOption === 'string' ? selectedOption.trim() === optionChar : selectedOption === optionChar;
+                                        const isCorrectAns = typeof serverCorrectAns === 'string' ? serverCorrectAns.trim() === optionChar : serverCorrectAns === optionChar;
 
                                         let itemStyle = {
                                             padding: '12px 16px',

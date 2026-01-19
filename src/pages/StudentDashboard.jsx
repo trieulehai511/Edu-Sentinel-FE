@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
-import { Layout, Menu, Card, Row, Col, Button, Tag, Avatar, Space } from 'antd';
+import { Layout, Menu, Card, Row, Col, Button, Tag, Avatar, Space, Select } from 'antd';
 import {
     LogoutOutlined,
     BookOutlined,
@@ -19,7 +19,23 @@ const { Header, Sider, Content } = Layout;
 export default function StudentDashboard({ token, onLogout }) {
     const navigate = useNavigate();
     const [homeworks, setHomeworks] = useState([]);
+    const [subjects, setSubjects] = useState([]);
+    const [selectedSubject, setSelectedSubject] = useState(null);
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        const fetchSubjects = async () => {
+            try {
+                const res = await axios.get(`${API_BASE_URL}/subject`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setSubjects(res.data.result || []);
+            } catch (err) {
+                console.error("Fetch Subjects Error:", err);
+            }
+        };
+        fetchSubjects();
+    }, [token]);
 
     useEffect(() => {
         const fetchHomeworks = async () => {
@@ -27,9 +43,14 @@ export default function StudentDashboard({ token, onLogout }) {
             setLoading(true);
             try {
                 const res = await axios.get(`${API_BASE_URL}/homework`, {
+                    params: { subjectId: selectedSubject },
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                setHomeworks(res.data.result || []);
+
+                // Handle both legacy array and new paginated Page object
+                const data = res.data.result;
+                const list = Array.isArray(data) ? data : (data?.content || []);
+                setHomeworks(list);
             } catch (err) {
                 console.error("HomePage Error Detail:", err.response?.data || err.message);
                 // message.error(`Không tải được danh sách: ${err.response?.data?.message || err.message}`);
@@ -38,7 +59,7 @@ export default function StudentDashboard({ token, onLogout }) {
             }
         };
         fetchHomeworks();
-    }, [token]);
+    }, [token, selectedSubject]);
 
     return (
         <Layout style={{ minHeight: '100vh' }}>
@@ -84,6 +105,19 @@ export default function StudentDashboard({ token, onLogout }) {
                             <h1 style={{ margin: 0, fontSize: '2rem' }}>🎓 Danh sách kỳ thi</h1>
                             <p style={{ color: 'var(--text-muted)' }}>Bạn có {homeworks.length} bài tập đang chờ thực hiện</p>
                         </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <span style={{ fontWeight: 500 }}>Lọc môn học:</span>
+                            <Select
+                                placeholder="Tất cả môn học"
+                                style={{ width: 220 }}
+                                allowClear
+                                onChange={(val) => setSelectedSubject(val)}
+                            >
+                                {subjects.map(sub => (
+                                    <Select.Option key={sub.id} value={sub.id}>{sub.name}</Select.Option>
+                                ))}
+                            </Select>
+                        </div>
                     </div>
 
                     <Row gutter={[24, 24]}>
@@ -93,7 +127,7 @@ export default function StudentDashboard({ token, onLogout }) {
                                     <Card loading={true} style={{ borderRadius: '12px' }} />
                                 </Col>
                             ))
-                        ) : homeworks.length === 0 ? (
+                        ) : !Array.isArray(homeworks) || homeworks.length === 0 ? (
                             <Col span={24}>
                                 <Card style={{ textAlign: 'center', padding: '40px', borderRadius: '12px' }}>
                                     <BookOutlined style={{ fontSize: '3rem', color: '#cbd5e1', marginBottom: '16px' }} />
